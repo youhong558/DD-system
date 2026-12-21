@@ -2567,8 +2567,9 @@ create_part() {
         # 2. 下载镜像前不知道是 vista/2008，因为 --image-name 可以随便输入
         # 因此还是要额外添加 200m
         # 注意这里单位要用 MiB，因为后面的 border 要以 MiB 计算
-        part_size="$((size_bytes / 1024 / 1024 + 200))MiB"
-
+        inst_mb=$((size_bytes / 1024 / 1024 + 300))
+        [ "$inst_mb" -lt 2560 ] && inst_mb=2560
+        part_size="${inst_mb}MiB"
         apk add ntfs-3g-progs
         # 虽然ntfs3不需要fuse，但wimmount需要，所以还是要保留
         modprobe fuse ntfs3
