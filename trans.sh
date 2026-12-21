@@ -2363,15 +2363,12 @@ EOF
     rm -rf $os_dir/swapfile
 }
 
-gget_http_file_size() {
+get_http_file_size() {
     url=$1
 
-    # 网址可能多次重定向，每一跳都有响应头
-    # 同时读取 Content-Length 和 X-Linked-Size（Hugging Face 用它给出真实大小）
-    # 取其中最大值，避免被重定向响应的小 Content-Length 干扰
-    wget --spider -S "$url" 2>&1 | tr -d '\r' |
-        awk -F': *' 'tolower($1) ~ /^[ \t]*(content-length|x-linked-size)$/ {print $2}' |
-        sort -n | tail -1 | grep .
+    # 网址重定向可能得到多个 Content-Length, 选最后一个
+    wget --spider -S "$url" 2>&1 | grep 'Content-Length:' |
+        tail -1 | awk '{print $2}' | grep .
 }
 
 get_url_hash() {
@@ -2567,9 +2564,8 @@ create_part() {
         # 2. 下载镜像前不知道是 vista/2008，因为 --image-name 可以随便输入
         # 因此还是要额外添加 200m
         # 注意这里单位要用 MiB，因为后面的 border 要以 MiB 计算
-        inst_mb=$((size_bytes / 1024 / 1024 + 300))
-        [ "$inst_mb" -lt 2560 ] && inst_mb=2560
-        part_size="${inst_mb}MiB"
+        part_size="$((size_bytes / 1024 / 1024 + 200))MiB"
+
         apk add ntfs-3g-progs
         # 虽然ntfs3不需要fuse，但wimmount需要，所以还是要保留
         modprobe fuse ntfs3
