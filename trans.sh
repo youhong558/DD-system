@@ -2363,12 +2363,15 @@ EOF
     rm -rf $os_dir/swapfile
 }
 
-get_http_file_size() {
+gget_http_file_size() {
     url=$1
 
-    # 网址重定向可能得到多个 Content-Length, 选最后一个
-    wget --spider -S "$url" 2>&1 | grep 'Content-Length:' |
-        tail -1 | awk '{print $2}' | grep .
+    # 网址可能多次重定向，每一跳都有响应头
+    # 同时读取 Content-Length 和 X-Linked-Size（Hugging Face 用它给出真实大小）
+    # 取其中最大值，避免被重定向响应的小 Content-Length 干扰
+    wget --spider -S "$url" 2>&1 | tr -d '\r' |
+        awk -F': *' 'tolower($1) ~ /^[ \t]*(content-length|x-linked-size)$/ {print $2}' |
+        sort -n | tail -1 | grep .
 }
 
 get_url_hash() {
